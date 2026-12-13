@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NeuroVoice | EEG Monitor</title>
+<style>
+  :root {
+    --bg-base: #090d16;
+    --bg-surface: #0f172a;
+    --bg-card: #131d31;
+    --bg-elevated: #1a2744;
+    --border: #1e3256;
+    --border-light: #2d4a77;
+    --cyan: #00e5ff;
+    --teal: #00f5a0;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg-base);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Courier New", monospace;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  /* Navigation Bar */
+  nav {
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .nav-brand {
+    color: var(--cyan);
+    font-weight: 700;
+    letter-spacing: 2px;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .nav-links { display: flex; gap: 8px; }
+  .nav-links a {
+    color: var(--text-secondary);
+    text-decoration: none;
+    padding: 5px 14px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    transition: all .15s ease;
+    font-size: 12px;
+  }
+  .nav-links a:hover { color: var(--cyan); border-color: var(--border-light); background: rgba(0,229,255,0.04); }
+  .nav-links a.active { color: var(--cyan); border-color: var(--cyan); background: rgba(0,229,255,0.08); font-weight: 600; }
+  .nav-status { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 11px; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
+  .status-dot.connected { background: var(--teal); box-shadow: 0 0 8px var(--teal); }
+  .status-dot.disconnected { background: var(--red); }
+
+  /* Main Container */
+  .container { max-width: 1600px; margin: 0 auto; padding: 16px 24px; }
+  .header-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+  .page-title { font-size: 20px; font-weight: 700; color: var(--cyan); letter-spacing: 2px; }
+  .page-sub { color: var(--text-muted); font-size: 11px; }
+
+  /* Scientific Limitation Notice */
+  .notice-banner {
+    background: rgba(245, 158, 11, 0.08);
+    border: 1px solid var(--amber);
+    border-radius: 6px;
+    padding: 8px 16px;
+    color: var(--amber);
+    font-size: 11px;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  /* Metric Cards Grid */
+  .metrics-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .metric-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 16px;
+  }
+  .metric-label {
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .metric-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--cyan);
+    font-family: 'Courier New', monospace;
+  }
+  .metric-value.intent { color: var(--teal); }
+  .metric-value.status-running { color: var(--teal); }
+  .metric-value.status-paused { color: var(--amber); }
+  .metric-value.status-stopped { color: var(--text-muted); }
+
+  /* Main Display Grid */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 16px;
+  }
+
+  /* Oscilloscope Charts Panel */
+  .panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+  }
+  .panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .panel-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+  .badge {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+  .badge-live { background: rgba(0,245,160,0.12); color: var(--teal); border: 1px solid var(--teal); }
+  .badge-paused { background: rgba(245,158,11,0.12); color: var(--amber); border: 1px solid var(--amber); }
+
+  /* Channel Grid */
+  .channels-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+  .channel-box {
+    position: relative;
+    background: #060911;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+  .channel-tag {
+    position: absolute;
+    top: 4px;
+    left: 6px;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--cyan);
+    background: rgba(15, 23, 42, 0.85);
+    padding: 1px 6px;
+    border-radius: 3px;
+    z-index: 2;
+    border: 1px solid rgba(30, 50, 86, 0.6);
+  }
+  canvas.ch-canvas {
+    width: 100%;
+    height: 85px;
+    display: block;
+  }
+
+  /* Controls Sidebar */
+  .sidebar { display: flex; flex-direction: column; gap: 14px; }
+  .btn-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+  button.btn {
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    border: 1px solid var(--border-light);
+    border-radius: 4px;
+    padding: 8px 14px;
+    font-family: inherit;
+    font-size: 12px;
+    cursor: pointer;
+    text-align: left;
+    transition: all .15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  button.btn:hover:not(:disabled) { border-color: var(--cyan); color: var(--cyan); }
+  button.btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  button.btn-primary { border-color: var(--teal); color: var(--teal); }
+  button.btn-primary:hover:not(:disabled) { background: rgba(0,245,160,0.1); }
+  button.btn-danger { border-color: var(--red); color: var(--red); }
+  button.btn-danger:hover:not(:disabled) { background: rgba(239,68,68,0.1); }
+
+  /* Intent Selector */
+  .intent-title { font-size: 10px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px; }
+  .intent-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+  .intent-btn {
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 7px 4px;
+    text-align: center;
+    cursor: pointer;
+    font-size: 11px;
+    transition: all .15s;
+  }
+  .intent-btn:hover { border-color: var(--teal); color: var(--teal); }
+  .intent-btn.active {
+    background: rgba(0,245,160,0.12);
+    border-color: var(--teal);
+    color: var(--teal);
+    font-weight: 700;
+  }
+
+  /* Tuning Sliders */
+  .tune-box { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .tune-label { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-secondary); margin-bottom: 4px; }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--cyan);
+    background: var(--bg-surface);
+    height: 4px;
+    border-radius: 2px;
+  }
+
+  /* Key-Value Info Rows */
+  .kv-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 5px 0;
+    border-bottom: 1px solid rgba(30, 50, 86, 0.4);
+    font-size: 11px;
+  }
+  .kv-row:last-child { border-bottom: none; }
+  .kv-key { color: var(--text-muted); text-transform: uppercase; font-size: 10px; }
+  .kv-val { color: var(--text-primary); font-family: 'Courier New', monospace; }
+  .kv-val.highlight { color: var(--cyan); }
+  .kv-val.sqi-good { color: var(--teal); font-weight: 700; }
+  .kv-val.sqi-fair { color: var(--amber); font-weight: 700; }
+  .kv-val.sqi-poor { color: var(--red); font-weight: 700; }
+
+  @media (max-width: 960px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .metrics-row { grid-template-columns: repeat(2, 1fr); }
+    .channels-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">⚡ NEUROVOICE</div>
+  <div class="nav-links">
+    <a href="/eeg" class="active">EEG Monitor</a>
+    <a href="/processing">Signal Processing</a>
+    <a href="/communicator">Communicator</a>
+  </div>
+  <div class="nav-status">
+    <div class="status-dot" id="connDot"></div>
+    <span id="connLabel" style="color:var(--text-muted)">Connecting…</span>
+  </div>
+</nav>
+
+<div class="container">
+  <div class="header-row">
+    <div>
+      <div class="page-title">EEG OSCILLOSCOPE MONITOR</div>
+      <div class="page-sub">Multichannel Synthetic Signal Generation (8 Electrodes @ 250 Hz)</div>
+    </div>
+  </div>
+
+  <div class="notice-banner">
+    <span>⚠</span>
+    <div>
+      <strong>SIMULATION MODE:</strong> EEG signals are synthetically generated for software demonstration.
+      No physical EEG headset is connected. Condition selection modulates synthetic spectral profiles only.
+    </div>
+  </div>
+
+  <div class="metrics-row">
+    <div class="metric-card">
+      <div class="metric-label">Simulation State</div>
+      <div class="metric-value status-stopped" id="cardStatus">STOPPED</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Signal Quality Index (SQI)</div>
+      <div class="metric-value" id="cardSQI">—</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Sampling Rate</div>
+      <div class="metric-value">250 Hz</div>
+    </div>
+    <div class="metric-card">
+      <div class="metric-label">Simulated Intent (Ground Truth)</div>
+      <div class="metric-value intent" id="cardIntent">—</div>
+    </div>
+  </div>
+
+  <div class="main-grid">
+    <!-- Live Waveforms Panel -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">8-Channel Real-Time Traces (6.0-Second Display Window)</span>
+        <span class="badge badge-live" id="liveBadge">● LIVE</span>
+      </div>
+      <div class="channels-grid" id="channelsGrid"></div>
+    </div>
+
+    <!-- Controls & Diagnostics Sidebar -->
+    <div class="sidebar">
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Simulation Controls</span>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-primary" id="btnStart" onclick="simStart()"><span>▶ Start Simulation</span><span>[Run]</span></button>
+          <button class="btn" id="btnPause" onclick="simPause()" disabled><span>⏸ Pause Simulation</span><span>[Halt]</span></button>
+          <button class="btn" id="btnResume" onclick="simResume()" disabled><span>▶ Resume Simulation</span><span>[Cont]</span></button>
+          <button class="btn btn-danger" id="btnReset" onclick="simReset()"><span>↺ Reset State</span><span>[Clear]</span></button>
+        </div>
+
+        <div class="intent-title">Simulate Neural Communication Intent</div>
+        <div class="intent-grid" id="intentGrid">
+          <button class="intent-btn" onclick="setIntent('WATER')">WATER</button>
+          <button class="intent-btn" onclick="setIntent('HELP')">HELP</button>
+          <button class="intent-btn" onclick="setIntent('YES')">YES</button>
+          <button class="intent-btn" onclick="setIntent('NO')">NO</button>
+          <button class="intent-btn" onclick="setIntent('PAIN')" style="grid-column: 1 / -1">PAIN</button>
+        </div>
+
+        <!-- Simulation Noise & Speed Tuning -->
+        <div class="tune-box">
+          <div class="tune-label">
+            <span>Synthetic Noise Scale:</span>
+            <span id="noiseVal">1.0x</span>
+          </div>
+          <input type="range" id="noiseSlider" min="0" max="3" step="0.25" value="1.0" onchange="updateNoise(this.value)" oninput="document.getElementById('noiseVal').textContent = this.value + 'x'"/>
+        </div>
+
+        <div class="tune-box">
+          <div class="tune-label">
+            <span>Playback Speed:</span>
+            <span id="speedVal">1.0x</span>
+          </div>
+          <input type="range" id="speedSlider" min="0.5" max="2.0" step="0.5" value="1.0" onchange="updateSpeed(this.value)" oninput="document.getElementById('speedVal').textContent = this.value + 'x'"/>
+        </div>
+      </div>
+
+      <!-- Diagnostic Telemetry -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Telemetry & Diagnostics</span>
+        </div>
+        <div class="kv-row"><span class="kv-key">Experiment ID</span><span class="kv-val" id="infoExpId" style="font-size:10px;">—</span></div>
+        <div class="kv-row"><span class="kv-key">Total Samples</span><span class="kv-val highlight" id="infoSamples">0</span></div>
+        <div class="kv-row"><span class="kv-key">Elapsed Time</span><span class="kv-val" id="infoDuration">0.00 s</span></div>
+        <div class="kv-row"><span class="kv-key">Batch Sequence</span><span class="kv-val" id="infoBatchSeq">0</span></div>
+        <div class="kv-row"><span class="kv-key">Buffer Memory</span><span class="kv-val">10.0 s (2500 spl)</span></div>
+        <div class="kv-row"><span class="kv-key">Signal Quality</span><span class="kv-val" id="infoSQIRating">—</span></div>
+        <div class="kv-row"><span class="kv-key">Pipeline Status</span><span class="kv-val" id="infoProcState">IDLE</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/static/js/socket.io.min.js"></script>
+<script>
+if (typeof io === 'undefined') {
+  document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.4/socket.io.min.js"><\\/script>');
+}
+</script>
+<script>
+// =====================================================================
+// Oscilloscope & Signal Buffering Logic
+// =====================================================================
+const CHANNELS     = ['Fp1','Fp2','F3','F4','C3','C4','O1','O2'];
+const FS           = 250;
+const DISP_SEC     = 6.0;
+const DISP_SAMPLES = Math.round(FS * DISP_SEC);
+
+const CH_COLORS = [
+  '#00e5ff', '#00f5a0', '#ff6b6b', '#a855f7',
+  '#ec4899', '#fbbf24', '#38bdf8', '#f87171'
+];
+
+const buffers  = CHANNELS.map(() => new Float32Array(DISP_SAMPLES));
+const canvases = [];
+const ctxs     = [];
+
+function buildChannelGrid() {
+  const grid = document.getElementById('channelsGrid');
+  CHANNELS.forEach((ch, i) => {
+    const box = document.createElement('div');
+    box.className = 'channel-box';
+    const tag = document.createElement('span');
+    tag.className = 'channel-tag';
+    tag.textContent = ch;
+    tag.style.color = CH_COLORS[i];
+    const cvs = document.createElement('canvas');
+    cvs.className = 'ch-canvas';
+    cvs.id = 'ch_' + i;
+    cvs.height = 85;
+    box.appendChild(tag);
+    box.appendChild(cvs);
+    grid.appendChild(box);
+    canvases.push(cvs);
+    ctxs.push(cvs.getContext('2d'));
+  });
+}
+
+function drawWaveform(i) {
+  const cvs = canvases[i];
+  const ctx = ctxs[i];
+  const W   = cvs.offsetWidth || 300;
+  const H   = 85;
+  if (cvs.width !== W) cvs.width = W;
+  cvs.height = H;
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#060911';
+  ctx.fillRect(0, 0, W, H);
+
+  // Center zero-baseline
+  ctx.strokeStyle = '#15243e';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(0, H / 2);
+  ctx.lineTo(W, H / 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  const buf = buffers[i];
+  const n   = buf.length;
+
+  let maxVal = 0;
+  for (let j = 0; j < n; j++) maxVal = Math.max(maxVal, Math.abs(buf[j]));
+  if (maxVal < 0.2) maxVal = 1.0;
+  const scale = (H * 0.42) / maxVal;
+
+  ctx.strokeStyle = CH_COLORS[i];
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+
+  for (let j = 0; j < n; j++) {
+    const x = (j / (n - 1)) * W;
+    const y = H / 2 - buf[j] * scale;
+    if (j === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+}
+
+function renderLoop() {
+  CHANNELS.forEach((_, i) => drawWaveform(i));
+}
+setInterval(renderLoop, 33); // ~30 FPS
+
+// =====================================================================
+// Real-Time Transport: Socket.IO + Polling Fallback
+// =====================================================================
+let lastSocketEvent = 0;
+let isSocketActive  = false;
+
+function handleEegBatch(batch, sampleCount, duration, timestamp, intent, sqi, meta) {
+  batch.forEach((chData, i) => {
+    const buf = buffers[i];
+    const n = chData.length;
+    buf.copyWithin(0, n);
+    for (let j = 0; j < n; j++) buf[DISP_SAMPLES - n + j] = chData[j];
+  });
+
+  document.getElementById('infoSamples').textContent = Number(sampleCount).toLocaleString();
+  document.getElementById('infoDuration').textContent = Number(duration).toFixed(2) + ' s';
+  if (meta && meta.batch_seq) document.getElementById('infoBatchSeq').textContent = meta.batch_seq;
+  if (meta && meta.experiment_id) document.getElementById('infoExpId').textContent = meta.experiment_id;
+
+  if (intent) {
+    document.getElementById('cardIntent').textContent = intent;
+    highlightIntentBtn(intent);
+  }
+  if (sqi) updateSignalQualityUI(sqi);
+}
+
+function updateSignalQualityUI(sqi) {
+  const card = document.getElementById('cardSQI');
+  const info = document.getElementById('infoSQIRating');
+  const pct = sqi.sqi_percent != null ? sqi.sqi_percent + '%' : '—';
+  card.textContent = pct;
+
+  let cls = 'sqi-good';
+  if (sqi.rating === 'FAIR') cls = 'sqi-fair';
+  if (sqi.rating === 'POOR') cls = 'sqi-poor';
+
+  info.className = 'kv-val ' + cls;
+  info.textContent = `${sqi.rating} (${pct})`;
+}
+
+if (typeof io !== 'undefined') {
+  try {
+    const socket = io({ transports: ['websocket', 'polling'] });
+    socket.on('connect', () => {
+      isSocketActive = true;
+      document.getElementById('connDot').className = 'status-dot connected';
+      document.getElementById('connLabel').textContent = 'Connected (Socket.IO)';
+      socket.emit('request_state');
+    });
+
+    socket.on('disconnect', () => {
+      isSocketActive = false;
+      document.getElementById('connDot').className = 'status-dot disconnected';
+      document.getElementById('connLabel').textContent = 'Polling fallback';
+    });
+
+    socket.on('eeg_update', data => {
+      lastSocketEvent = Date.now();
+      handleEegBatch(data.batch, data.sample_count, data.duration, data.timestamp, data.intent, data.signal_quality, data.metadata);
+    });
+
+    socket.on('simulation_status', data => {
+      updateSimStatus(data.status, data.intent);
+      if (data.noise_scale != null) {
+        document.getElementById('noiseSlider').value = data.noise_scale;
+        document.getElementById('noiseVal').textContent = data.noise_scale + 'x';
+      }
+      if (data.speed_factor != null) {
+        document.getElementById('speedSlider').value = data.speed_factor;
+        document.getElementById('speedVal').textContent = data.speed_factor + 'x';
+      }
+    });
+
+    socket.on('processing_update', data => {
+      document.getElementById('infoProcState').textContent = (data.status || 'IDLE').toUpperCase();
+    });
+  } catch(e) {
+    console.warn('Socket.IO init fallback', e);
+  }
+}
+
+// Seamless Polling Fallback (150ms)
+async function pollFallback() {
+  if (Date.now() - lastSocketEvent > 600) {
+    try {
+      const r = await fetch('/api/stream/eeg');
+      if (r.ok) {
+        const d = await r.json();
+        if (d.ok) {
+          if (!isSocketActive) {
+            document.getElementById('connDot').className = 'status-dot connected';
+            document.getElementById('connLabel').textContent = 'Active (HTTP)';
+          }
+          updateSimStatus(d.status, d.intent);
+          if (d.data && d.status === 'running') {
+            handleEegBatch(d.data, d.sample_count, d.duration, d.timestamp, d.intent, d.signal_quality, { batch_seq: d.sample_count / 25 });
+          }
+        }
+      }
+    } catch(err) {}
+  }
+  setTimeout(pollFallback, 150);
+}
+pollFallback();
+
+// =====================================================================
+// UI State & Control Handlers
+// =====================================================================
+function updateSimStatus(status, intent) {
+  const el = document.getElementById('cardStatus');
+  const cls = { running:'status-running', paused:'status-paused', stopped:'status-stopped', reset:'status-stopped' };
+  el.className = 'metric-value ' + (cls[status] || 'status-stopped');
+  el.textContent = (status || 'STOPPED').toUpperCase();
+
+  document.getElementById('btnStart').disabled  = (status === 'running');
+  document.getElementById('btnPause').disabled  = (status !== 'running');
+  document.getElementById('btnResume').disabled = (status !== 'paused');
+
+  const badge = document.getElementById('liveBadge');
+  if (status === 'running') {
+    badge.className = 'badge badge-live';
+    badge.textContent = '● LIVE';
+  } else if (status === 'paused') {
+    badge.className = 'badge badge-paused';
+    badge.textContent = '⏸ PAUSED';
+  } else {
+    badge.className = 'badge';
+    badge.textContent = '○ STOPPED';
+  }
+
+  if (intent) {
+    document.getElementById('cardIntent').textContent = intent;
+    highlightIntentBtn(intent);
+  }
+}
+
+function highlightIntentBtn(intent) {
+  document.querySelectorAll('.intent-btn').forEach(b => {
+    b.classList.toggle('active', b.textContent.trim() === intent);
+  });
+}
+
+async function apiPost(url, body) {
+  const r = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  return r.json();
+}
+
+async function simStart() {
+  const res = await apiPost('/api/simulation/start');
+  if (res.ok) updateSimStatus('running');
+}
+async function simPause() {
+  const res = await apiPost('/api/simulation/pause');
+  if (res.ok) updateSimStatus('paused');
+}
+async function simResume() {
+  const res = await apiPost('/api/simulation/resume');
+  if (res.ok) updateSimStatus('running');
+}
+async function simReset() {
+  const res = await apiPost('/api/simulation/reset');
+  if (res.ok) {
+    buffers.forEach(b => b.fill(0));
+    document.getElementById('infoSamples').textContent = '0';
+    document.getElementById('infoDuration').textContent = '0.00 s';
+    document.getElementById('infoBatchSeq').textContent = '0';
+    document.getElementById('cardIntent').textContent = '—';
+    document.getElementById('cardSQI').textContent = '—';
+    updateSimStatus('stopped');
+  }
+}
+async function setIntent(intent) {
+  await apiPost('/api/simulation/intent', { intent });
+}
+async function updateNoise(val) {
+  await apiPost('/api/simulation/noise', { noise_scale: parseFloat(val) });
+}
+async function updateSpeed(val) {
+  await apiPost('/api/simulation/speed', { speed_factor: parseFloat(val) });
+}
+
+// Initial state fetch
+buildChannelGrid();
+fetch('/api/status').then(r => r.json()).then(d => {
+  if (d.ok) {
+    const s = d.status;
+    updateSimStatus(s.status || 'stopped', s.selected_intent);
+    if (s.experiment_id) document.getElementById('infoExpId').textContent = s.experiment_id;
+    if (s.signal_quality) updateSignalQualityUI(s.signal_quality);
+  }
+});
+</script>
+</body>
+</html>

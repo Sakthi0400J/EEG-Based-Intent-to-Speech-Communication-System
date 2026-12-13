@@ -1,0 +1,762 @@
+{
+  "model_type": "RandomForestClassifier",
+  "n_estimators": 150,
+  "random_state": 42,
+  "confidence_threshold": 0.4,
+  "classes": [
+    "WATER",
+    "HELP",
+    "YES",
+    "NO",
+    "PAIN"
+  ],
+  "n_features": 64,
+  "feature_config": {
+    "n_features": 64,
+    "n_channels": 8,
+    "channels": [
+      "Fp1",
+      "Fp2",
+      "F3",
+      "F4",
+      "C3",
+      "C4",
+      "O1",
+      "O2"
+    ],
+    "bands": {
+      "delta": [
+        1.0,
+        4.0
+      ],
+      "theta": [
+        4.0,
+        8.0
+      ],
+      "alpha": [
+        8.0,
+        13.0
+      ],
+      "beta": [
+        13.0,
+        30.0
+      ],
+      "low_gamma": [
+        30.0,
+        40.0
+      ]
+    },
+    "band_order": [
+      "delta",
+      "theta",
+      "alpha",
+      "beta",
+      "low_gamma"
+    ],
+    "stat_order": [
+      "mean",
+      "variance",
+      "std"
+    ],
+    "features_per_channel": 8,
+    "schema": [
+      {
+        "index": 0,
+        "name": "Fp1_delta_power",
+        "type": "spectral_psd",
+        "channel": "Fp1",
+        "band": "delta"
+      },
+      {
+        "index": 1,
+        "name": "Fp1_theta_power",
+        "type": "spectral_psd",
+        "channel": "Fp1",
+        "band": "theta"
+      },
+      {
+        "index": 2,
+        "name": "Fp1_alpha_power",
+        "type": "spectral_psd",
+        "channel": "Fp1",
+        "band": "alpha"
+      },
+      {
+        "index": 3,
+        "name": "Fp1_beta_power",
+        "type": "spectral_psd",
+        "channel": "Fp1",
+        "band": "beta"
+      },
+      {
+        "index": 4,
+        "name": "Fp1_low_gamma_power",
+        "type": "spectral_psd",
+        "channel": "Fp1",
+        "band": "low_gamma"
+      },
+      {
+        "index": 5,
+        "name": "Fp1_mean",
+        "type": "statistical",
+        "channel": "Fp1",
+        "stat": "mean"
+      },
+      {
+        "index": 6,
+        "name": "Fp1_variance",
+        "type": "statistical",
+        "channel": "Fp1",
+        "stat": "variance"
+      },
+      {
+        "index": 7,
+        "name": "Fp1_std",
+        "type": "statistical",
+        "channel": "Fp1",
+        "stat": "std"
+      },
+      {
+        "index": 8,
+        "name": "Fp2_delta_power",
+        "type": "spectral_psd",
+        "channel": "Fp2",
+        "band": "delta"
+      },
+      {
+        "index": 9,
+        "name": "Fp2_theta_power",
+        "type": "spectral_psd",
+        "channel": "Fp2",
+        "band": "theta"
+      },
+      {
+        "index": 10,
+        "name": "Fp2_alpha_power",
+        "type": "spectral_psd",
+        "channel": "Fp2",
+        "band": "alpha"
+      },
+      {
+        "index": 11,
+        "name": "Fp2_beta_power",
+        "type": "spectral_psd",
+        "channel": "Fp2",
+        "band": "beta"
+      },
+      {
+        "index": 12,
+        "name": "Fp2_low_gamma_power",
+        "type": "spectral_psd",
+        "channel": "Fp2",
+        "band": "low_gamma"
+      },
+      {
+        "index": 13,
+        "name": "Fp2_mean",
+        "type": "statistical",
+        "channel": "Fp2",
+        "stat": "mean"
+      },
+      {
+        "index": 14,
+        "name": "Fp2_variance",
+        "type": "statistical",
+        "channel": "Fp2",
+        "stat": "variance"
+      },
+      {
+        "index": 15,
+        "name": "Fp2_std",
+        "type": "statistical",
+        "channel": "Fp2",
+        "stat": "std"
+      },
+      {
+        "index": 16,
+        "name": "F3_delta_power",
+        "type": "spectral_psd",
+        "channel": "F3",
+        "band": "delta"
+      },
+      {
+        "index": 17,
+        "name": "F3_theta_power",
+        "type": "spectral_psd",
+        "channel": "F3",
+        "band": "theta"
+      },
+      {
+        "index": 18,
+        "name": "F3_alpha_power",
+        "type": "spectral_psd",
+        "channel": "F3",
+        "band": "alpha"
+      },
+      {
+        "index": 19,
+        "name": "F3_beta_power",
+        "type": "spectral_psd",
+        "channel": "F3",
+        "band": "beta"
+      },
+      {
+        "index": 20,
+        "name": "F3_low_gamma_power",
+        "type": "spectral_psd",
+        "channel": "F3",
+        "band": "low_gamma"
+      },
+      {
+        "index": 21,
+        "name": "F3_mean",
+        "type": "statistical",
+        "channel": "F3",
+        "stat": "mean"
+      },
+      {
+        "index": 22,
+        "name": "F3_variance",
+        "type": "statistical",
+        "channel": "F3",
+        "stat": "variance"
+      },
+      {
+        "index": 23,
+        "name": "F3_std",
+        "type": "statistical",
+        "channel": "F3",
+        "stat": "std"
+      },
+      {
+        "index": 24,
+        "name": "F4_delta_power",
+        "type": "spectral_psd",
+        "channel": "F4",
+        "band": "delta"
+      },
+      {
+        "index": 25,
+        "name": "F4_theta_power",
+        "type": "spectral_psd",
+        "channel": "F4",
+        "band": "theta"
+      },
+      {
+        "index": 26,
+        "name": "F4_alpha_power",
+        "type": "spectral_psd",
+        "channel": "F4",
+        "band": "alpha"
+      },
+      {
+        "index": 27,
+        "name": "F4_beta_power",
+        "type": "spectral_psd",
+        "channel": "F4",
+        "band": "beta"
+      },
+      {
+        "index": 28,
+        "name": "F4_low_gamma_power",
+        "type": "spectral_psd",
+        "channel": "F4",
+        "band": "low_gamma"
+      },
+      {
+        "index": 29,
+        "name": "F4_mean",
+        "type": "statistical",
+        "channel": "F4",
+        "stat": "mean"
+      },
+      {
+        "index": 30,
+        "name": "F4_variance",
+        "type": "statistical",
+        "channel": "F4",
+        "stat": "variance"
+      },
+      {
+        "index": 31,
+        "name": "F4_std",
+        "type": "statistical",
+        "channel": "F4",
+        "stat": "std"
+      },
+      {
+        "index": 32,
+        "name": "C3_delta_power",
+        "type": "spectral_psd",
+        "channel": "C3",
+        "band": "delta"
+      },
+      {
+        "index": 33,
+        "name": "C3_theta_power",
+        "type": "spectral_psd",
+        "channel": "C3",
+        "band": "theta"
+      },
+      {
+        "index": 34,
+        "name": "C3_alpha_power",
+        "type": "spectral_psd",
+        "channel": "C3",
+        "band": "alpha"
+      },
+      {
+        "index": 35,
+        "name": "C3_beta_power",
+        "type": "spectral_psd",
+        "channel": "C3",
+        "band": "beta"
+      },
+      {
+        "index": 36,
+        "name": "C3_low_gamma_power",
+        "type": "spectral_psd",
+        "channel": "C3",
+        "band": "low_gamma"
+      },
+      {
+        "index": 37,
+        "name": "C3_mean",
+        "type": "statistical",
+        "channel": "C3",
+        "stat": "mean"
+      },
+      {
+        "index": 38,
+        "name": "C3_variance",
+        "type": "statistical",
+        "channel": "C3",
+        "stat": "variance"
+      },
+      {
+        "index": 39,
+        "name": "C3_std",
+        "type": "statistical",
+        "channel": "C3",
+        "stat": "std"
+      },
+      {
+        "index": 40,
+        "name": "C4_delta_power",
+        "type": "spectral_psd",
+        "channel": "C4",
+        "band": "delta"
+      },
+      {
+        "index": 41,
+        "name": "C4_theta_power",
+        "type": "spectral_psd",
+        "channel": "C4",
+        "band": "theta"
+      },
+      {
+        "index": 42,
+        "name": "C4_alpha_power",
+        "type": "spectral_psd",
+        "channel": "C4",
+        "band": "alpha"
+      },
+      {
+        "index": 43,
+        "name": "C4_beta_power",
+        "type": "spectral_psd",
+        "channel": "C4",
+        "band": "beta"
+      },
+      {
+        "index": 44,
+        "name": "C4_low_gamma_power",
+        "type": "spectral_psd",
+        "channel": "C4",
+        "band": "low_gamma"
+      },
+      {
+        "index": 45,
+        "name": "C4_mean",
+        "type": "statistical",
+        "channel": "C4",
+        "stat": "mean"
+      },
+      {
+        "index": 46,
+        "name": "C4_variance",
+        "type": "statistical",
+        "channel": "C4",
+        "stat": "variance"
+      },
+      {
+        "index": 47,
+        "name": "C4_std",
+        "type": "statistical",
+        "channel": "C4",
+        "stat": "std"
+      },
+      {
+        "index": 48,
+        "name": "O1_delta_power",
+        "type": "spectral_psd",
+        "channel": "O1",
+        "band": "delta"
+      },
+      {
+        "index": 49,
+        "name": "O1_theta_power",
+        "type": "spectral_psd",
+        "channel": "O1",
+        "band": "theta"
+      },
+      {
+        "index": 50,
+        "name": "O1_alpha_power",
+        "type": "spectral_psd",
+        "channel": "O1",
+        "band": "alpha"
+      },
+      {
+        "index": 51,
+        "name": "O1_beta_power",
+        "type": "spectral_psd",
+        "channel": "O1",
+        "band": "beta"
+      },
+      {
+        "index": 52,
+        "name": "O1_low_gamma_power",
+        "type": "spectral_psd",
+        "channel": "O1",
+        "band": "low_gamma"
+      },
+      {
+        "index": 53,
+        "name": "O1_mean",
+        "type": "statistical",
+        "channel": "O1",
+        "stat": "mean"
+      },
+      {
+        "index": 54,
+        "name": "O1_variance",
+        "type": "statistical",
+        "channel": "O1",
+        "stat": "variance"
+      },
+      {
+        "index": 55,
+        "name": "O1_std",
+        "type": "statistical",
+        "channel": "O1",
+        "stat": "std"
+      },
+      {
+        "index": 56,
+        "name": "O2_delta_power",
+        "type": "spectral_psd",
+        "channel": "O2",
+        "band": "delta"
+      },
+      {
+        "index": 57,
+        "name": "O2_theta_power",
+        "type": "spectral_psd",
+        "channel": "O2",
+        "band": "theta"
+      },
+      {
+        "index": 58,
+        "name": "O2_alpha_power",
+        "type": "spectral_psd",
+        "channel": "O2",
+        "band": "alpha"
+      },
+      {
+        "index": 59,
+        "name": "O2_beta_power",
+        "type": "spectral_psd",
+        "channel": "O2",
+        "band": "beta"
+      },
+      {
+        "index": 60,
+        "name": "O2_low_gamma_power",
+        "type": "spectral_psd",
+        "channel": "O2",
+        "band": "low_gamma"
+      },
+      {
+        "index": 61,
+        "name": "O2_mean",
+        "type": "statistical",
+        "channel": "O2",
+        "stat": "mean"
+      },
+      {
+        "index": 62,
+        "name": "O2_variance",
+        "type": "statistical",
+        "channel": "O2",
+        "stat": "variance"
+      },
+      {
+        "index": 63,
+        "name": "O2_std",
+        "type": "statistical",
+        "channel": "O2",
+        "stat": "std"
+      }
+    ],
+    "description": "Canonical 64-element vector: for each of 8 channels, 5 Welch PSD band powers (delta, theta, alpha, beta, low_gamma) followed by 3 statistical metrics (mean, variance, standard deviation)."
+  },
+  "n_train": 150,
+  "n_test": 50,
+  "data_mode": "synthetic",
+  "evaluation": {
+    "accuracy": 0.94,
+    "balanced_accuracy": 0.94,
+    "precision_macro": 0.9538,
+    "recall_macro": 0.94,
+    "f1_macro": 0.9386,
+    "f1_weighted": 0.9386,
+    "confusion_matrix": [
+      [
+        10,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        7,
+        0,
+        0,
+        3
+      ],
+      [
+        0,
+        0,
+        10,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        10,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        10
+      ]
+    ],
+    "per_class": {
+      "WATER": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 10
+      },
+      "HELP": {
+        "precision": 1.0,
+        "recall": 0.7,
+        "f1": 0.8235,
+        "support": 10
+      },
+      "YES": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 10
+      },
+      "NO": {
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0,
+        "support": 10
+      },
+      "PAIN": {
+        "precision": 0.7692,
+        "recall": 1.0,
+        "f1": 0.8696,
+        "support": 10
+      }
+    },
+    "n_samples": 50,
+    "class_names": [
+      "WATER",
+      "HELP",
+      "YES",
+      "NO",
+      "PAIN"
+    ],
+    "evaluation_timestamp": 1793168858.7654407,
+    "disclaimer": "SYNTHETIC-DATA EVALUATION \u2014 These metrics reflect classification performance on mathematically simulated signals. They do not demonstrate real-world imagined-speech decoding or clinical efficacy.",
+    "n_train": 150,
+    "n_test": 50,
+    "model_type": "RandomForestClassifier",
+    "model_comparison": {
+      "primary": {
+        "name": "Random Forest (150 trees)",
+        "accuracy": 0.94,
+        "balanced_accuracy": 0.94,
+        "f1_macro": 0.9386
+      },
+      "benchmark": {
+        "name": "Standardized Logistic Regression",
+        "accuracy": 0.94,
+        "balanced_accuracy": 0.94,
+        "f1_macro": 0.9398
+      },
+      "comparison_notes": "Both models were trained on the identical 64-feature synthetic training set and evaluated on the identical held-out test trials."
+    },
+    "top_features": [
+      {
+        "rank": 1,
+        "index": 4,
+        "name": "Fp1_low_gamma_power",
+        "importance": 0.0492
+      },
+      {
+        "rank": 2,
+        "index": 44,
+        "name": "C4_low_gamma_power",
+        "importance": 0.0437
+      },
+      {
+        "rank": 3,
+        "index": 12,
+        "name": "Fp2_low_gamma_power",
+        "importance": 0.0409
+      },
+      {
+        "rank": 4,
+        "index": 11,
+        "name": "Fp2_beta_power",
+        "importance": 0.0391
+      },
+      {
+        "rank": 5,
+        "index": 32,
+        "name": "C3_delta_power",
+        "importance": 0.0382
+      },
+      {
+        "rank": 6,
+        "index": 35,
+        "name": "C3_beta_power",
+        "importance": 0.0338
+      },
+      {
+        "rank": 7,
+        "index": 52,
+        "name": "O1_low_gamma_power",
+        "importance": 0.0335
+      },
+      {
+        "rank": 8,
+        "index": 56,
+        "name": "O2_delta_power",
+        "importance": 0.0333
+      },
+      {
+        "rank": 9,
+        "index": 27,
+        "name": "F4_beta_power",
+        "importance": 0.0324
+      },
+      {
+        "rank": 10,
+        "index": 59,
+        "name": "O2_beta_power",
+        "importance": 0.03
+      }
+    ]
+  },
+  "model_comparison": {
+    "primary": {
+      "name": "Random Forest (150 trees)",
+      "accuracy": 0.94,
+      "balanced_accuracy": 0.94,
+      "f1_macro": 0.9386
+    },
+    "benchmark": {
+      "name": "Standardized Logistic Regression",
+      "accuracy": 0.94,
+      "balanced_accuracy": 0.94,
+      "f1_macro": 0.9398
+    },
+    "comparison_notes": "Both models were trained on the identical 64-feature synthetic training set and evaluated on the identical held-out test trials."
+  },
+  "top_features": [
+    {
+      "rank": 1,
+      "index": 4,
+      "name": "Fp1_low_gamma_power",
+      "importance": 0.0492
+    },
+    {
+      "rank": 2,
+      "index": 44,
+      "name": "C4_low_gamma_power",
+      "importance": 0.0437
+    },
+    {
+      "rank": 3,
+      "index": 12,
+      "name": "Fp2_low_gamma_power",
+      "importance": 0.0409
+    },
+    {
+      "rank": 4,
+      "index": 11,
+      "name": "Fp2_beta_power",
+      "importance": 0.0391
+    },
+    {
+      "rank": 5,
+      "index": 32,
+      "name": "C3_delta_power",
+      "importance": 0.0382
+    },
+    {
+      "rank": 6,
+      "index": 35,
+      "name": "C3_beta_power",
+      "importance": 0.0338
+    },
+    {
+      "rank": 7,
+      "index": 52,
+      "name": "O1_low_gamma_power",
+      "importance": 0.0335
+    },
+    {
+      "rank": 8,
+      "index": 56,
+      "name": "O2_delta_power",
+      "importance": 0.0333
+    },
+    {
+      "rank": 9,
+      "index": 27,
+      "name": "F4_beta_power",
+      "importance": 0.0324
+    },
+    {
+      "rank": 10,
+      "index": 59,
+      "name": "O2_beta_power",
+      "importance": 0.03
+    }
+  ],
+  "disclaimer": "Model trained exclusively on synthetic EEG-like signals. Does not establish real brain-to-speech decoding accuracy."
+}

@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NeuroVoice | Signal Processing & AI Decoder</title>
+<style>
+  :root {
+    --bg-base: #090d16;
+    --bg-surface: #0f172a;
+    --bg-card: #131d31;
+    --bg-elevated: #1a2744;
+    --border: #1e3256;
+    --border-light: #2d4a77;
+    --cyan: #00e5ff;
+    --teal: #00f5a0;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg-base);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Courier New", monospace;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  nav {
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .nav-brand { color: var(--cyan); font-weight: 700; letter-spacing: 2px; font-size: 15px; }
+  .nav-links { display: flex; gap: 8px; }
+  .nav-links a {
+    color: var(--text-secondary);
+    text-decoration: none;
+    padding: 5px 14px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    transition: all .15s ease;
+    font-size: 12px;
+  }
+  .nav-links a:hover { color: var(--cyan); border-color: var(--border-light); background: rgba(0,229,255,0.04); }
+  .nav-links a.active { color: var(--cyan); border-color: var(--cyan); background: rgba(0,229,255,0.08); font-weight: 600; }
+  .nav-status { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 11px; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
+  .status-dot.connected { background: var(--teal); box-shadow: 0 0 8px var(--teal); }
+  .status-dot.disconnected { background: var(--red); }
+
+  .container { max-width: 1600px; margin: 0 auto; padding: 16px 24px; }
+  .header-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+  .page-title { font-size: 20px; font-weight: 700; color: var(--cyan); letter-spacing: 2px; }
+  .page-sub { color: var(--text-muted); font-size: 11px; }
+
+  .notice-banner {
+    background: rgba(245, 158, 11, 0.08);
+    border: 1px solid var(--amber);
+    border-radius: 6px;
+    padding: 8px 16px;
+    color: var(--amber);
+    font-size: 11px;
+    margin-bottom: 16px;
+  }
+
+  /* Panels */
+  .panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .panel-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--cyan);
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+  }
+  .badge {
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+  }
+  .badge-ok { background: rgba(0,245,160,0.12); color: var(--teal); border: 1px solid var(--teal); }
+  .badge-warn { background: rgba(245,158,11,0.12); color: var(--amber); border: 1px solid var(--amber); }
+
+  /* Pipeline Stepper */
+  .stepper-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .step-box {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 8px 10px;
+    font-size: 11px;
+    position: relative;
+  }
+  .step-num { font-size: 9px; color: var(--text-muted); text-transform: uppercase; }
+  .step-name { font-weight: 700; color: var(--text-primary); margin: 2px 0; font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .step-time { font-size: 10px; color: var(--cyan); font-family: 'Courier New', monospace; }
+  .step-status { font-size: 9px; padding: 1px 4px; border-radius: 2px; display: inline-block; }
+  .step-status.done { background: rgba(0,245,160,0.15); color: var(--teal); }
+  .step-status.pending { background: rgba(245,158,11,0.15); color: var(--amber); }
+
+  /* 2-Column Grids */
+  .grid-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  /* Waveform Canvases */
+  canvas.chart-cvs {
+    width: 100%;
+    height: 75px;
+    display: block;
+    background: #060911;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+  }
+  canvas.psd-cvs {
+    width: 100%;
+    height: 140px;
+    display: block;
+    background: #060911;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+  }
+
+  /* Heatmap */
+  #heatmapCanvas {
+    width: 100%;
+    height: 190px;
+    display: block;
+    background: #060911;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+  }
+
+  /* Table styling */
+  .table-scroll { max-height: 190px; overflow-y: auto; border: 1px solid var(--border); border-radius: 4px; }
+  table.data-table { width: 100%; border-collapse: collapse; font-size: 11px; font-family: 'Courier New', monospace; }
+  table.data-table th {
+    position: sticky;
+    top: 0;
+    background: var(--bg-surface);
+    color: var(--text-muted);
+    padding: 6px 8px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-size: 10px;
+  }
+  table.data-table td { padding: 4px 8px; border-bottom: 1px solid rgba(30,50,86,0.3); }
+  table.data-table tr:hover { background: rgba(0,229,255,0.03); }
+
+  /* AI Decoder Panel */
+  .predicted-hero {
+    font-size: 38px;
+    font-weight: 700;
+    color: var(--teal);
+    letter-spacing: 4px;
+    font-family: 'Courier New', monospace;
+    margin: 8px 0;
+  }
+  .score-bar-wrap { margin-bottom: 6px; }
+  .score-bar-lbl { display: flex; justify-content: space-between; font-size: 10px; color: var(--text-secondary); margin-bottom: 2px; }
+  .score-bg { background: var(--bg-surface); height: 12px; border-radius: 2px; overflow: hidden; }
+  .score-fill { height: 100%; background: var(--border-light); transition: width .3s ease; }
+  .score-fill.top { background: var(--teal); }
+
+  /* Benchmark Comparison Card */
+  .benchmark-card {
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 12px;
+    margin-top: 10px;
+  }
+  .bench-row { display: flex; justify-content: space-between; padding: 4px 0; border-bottom: 1px solid rgba(30,50,86,0.3); font-size: 11px; }
+  .bench-row:last-child { border-bottom: none; }
+
+  /* Confusion Matrix */
+  table.cm-table { border-collapse: collapse; font-size: 11px; font-family: 'Courier New', monospace; width: 100%; max-width: 480px; }
+  table.cm-table th, table.cm-table td { border: 1px solid var(--border); padding: 5px 8px; text-align: center; }
+  table.cm-table th { background: var(--bg-surface); color: var(--text-muted); font-size: 10px; }
+  table.cm-table td.diag { color: var(--teal); font-weight: 700; background: rgba(0,245,160,0.08); }
+
+  /* Feature Importance Pills */
+  .feat-imp-list { display: flex; flex-direction: column; gap: 4px; }
+  .feat-imp-item { display: flex; justify-content: space-between; align-items: center; font-size: 11px; padding: 3px 0; }
+  .feat-imp-bar-bg { width: 140px; height: 8px; background: var(--bg-surface); border-radius: 2px; overflow: hidden; }
+  .feat-imp-bar-fill { height: 100%; background: var(--cyan); }
+
+  /* Buttons */
+  button.action-btn {
+    background: var(--bg-elevated);
+    color: var(--cyan);
+    border: 1px solid var(--cyan);
+    border-radius: 4px;
+    padding: 7px 16px;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .15s ease;
+  }
+  button.action-btn:hover { background: rgba(0,229,255,0.1); }
+
+  @media (max-width: 1080px) {
+    .grid-2col { grid-template-columns: 1fr; }
+    .stepper-grid { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">⚡ NEUROVOICE</div>
+  <div class="nav-links">
+    <a href="/eeg">EEG Monitor</a>
+    <a href="/processing" class="active">Signal Processing</a>
+    <a href="/communicator">Communicator</a>
+  </div>
+  <div class="nav-status">
+    <div class="status-dot" id="connDot"></div>
+    <span id="connLabel" style="color:var(--text-muted)">Connecting…</span>
+  </div>
+</nav>
+
+<div class="container">
+  <div class="header-row">
+    <div>
+      <div class="page-title">SIGNAL PROCESSING & AI DECODER</div>
+      <div class="page-sub">Digital Filter Preprocessing · Welch Feature Extraction · Multi-Model Classification</div>
+    </div>
+    <div style="display:flex;gap:10px;">
+      <button class="action-btn" onclick="triggerPipeline()">▶ Force Pipeline Run</button>
+      <a href="/api/export/evaluation" style="text-decoration:none;"><button class="action-btn">⬇ Export Evaluation Report</button></a>
+    </div>
+  </div>
+
+  <div class="notice-banner">
+    <strong>SCIENTIFIC DISCLOSURE:</strong> Preprocessing utilizes a 4th-order zero-phase Butterworth bandpass filter (1–40 Hz) computed over rolling 2.0-second windows. Classification is evaluated strictly against held-out synthetic trials.
+  </div>
+
+  <!-- End-to-End Pipeline Trace Stepper -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">End-to-End Pipeline Execution Trace</span>
+      <span class="badge badge-ok" id="traceTotalTime">Total Latency: — ms</span>
+    </div>
+    <div class="stepper-grid" id="pipelineStepper">
+      <div class="step-box"><div class="step-num">Stage 1</div><div class="step-name">Acquisition</div><div class="step-time" id="s1_t">—</div><span class="step-status done" id="s1_s">READY</span></div>
+      <div class="step-box"><div class="step-num">Stage 2</div><div class="step-name">Butterworth Filter</div><div class="step-time" id="s2_t">—</div><span class="step-status done" id="s2_s">READY</span></div>
+      <div class="step-box"><div class="step-num">Stage 3</div><div class="step-name">Welch Features</div><div class="step-time" id="s3_t">—</div><span class="step-status done" id="s3_s">READY</span></div>
+      <div class="step-box"><div class="step-num">Stage 4</div><div class="step-name">Random Forest</div><div class="step-time" id="s4_t">—</div><span class="step-status done" id="s4_s">READY</span></div>
+      <div class="step-box"><div class="step-num">Stage 5</div><div class="step-name">Sentence Mapping</div><div class="step-time" id="s5_t">—</div><span class="step-status done" id="s5_s">READY</span></div>
+      <div class="step-box"><div class="step-num">Stage 6</div><div class="step-name">Confirmation Gate</div><div class="step-time" id="s6_t">—</div><span class="step-status pending" id="s6_s">PENDING</span></div>
+    </div>
+  </div>
+
+  <!-- Section B: DSP Preprocessing (Time & Frequency Domain) -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">Stage 2 Preprocessing: Time & Frequency Domain Comparison (Channel C3)</span>
+      <span class="badge badge-ok" id="prepBadge">COMPLETED</span>
+    </div>
+    <div class="grid-2col">
+      <div>
+        <div style="font-size:10px;color:var(--text-muted);margin-bottom:4px;">TIME-DOMAIN: RAW SIGNAL (Channel C3)</div>
+        <canvas class="chart-cvs" id="rawC3Canvas" height="75"></canvas>
+        <div style="font-size:10px;color:var(--text-muted);margin:8px 0 4px 0;">TIME-DOMAIN: BUTTERWORTH 1–40 Hz FILTERED (Zero-Phase filtfilt)</div>
+        <canvas class="chart-cvs" id="filtC3Canvas" height="75"></canvas>
+      </div>
+      <div>
+        <div style="font-size:10px;color:var(--text-muted);margin-bottom:4px;">FREQUENCY-DOMAIN: POWER SPECTRAL DENSITY (0–60 Hz)</div>
+        <canvas class="psd-cvs" id="psdCanvas" height="140"></canvas>
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-secondary);margin-top:4px;">
+          <span>Passband: <strong style="color:var(--teal)">1.0 – 40.0 Hz</strong></span>
+          <span>Order: <strong>4th-Order Butterworth</strong></span>
+          <span>Sampling Rate: <strong>250 Hz</strong></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section C: Feature Extraction (Heatmap & Feature Table) -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">Stage 3 Feature Engineering: 64-Element Vector & Spectral Heatmap</span>
+      <span class="badge badge-ok" id="featBadge">64 FEATURES EXTRACTED</span>
+    </div>
+    <div class="grid-2col">
+      <div>
+        <div style="font-size:10px;color:var(--text-muted);margin-bottom:4px;">8-CHANNEL × 5-BAND POWER SPECTRAL HEATMAP (δ, θ, α, β, γ)</div>
+        <canvas id="heatmapCanvas" height="190"></canvas>
+      </div>
+      <div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <span style="font-size:10px;color:var(--text-muted)">CANONICAL FEATURE VECTOR INSPECTION</span>
+          <span style="font-size:10px;color:var(--cyan)" id="featProcTime">Latency: — ms</span>
+        </div>
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead><tr><th>Index</th><th>Feature Name</th><th>Domain</th><th>Value</th></tr></thead>
+            <tbody id="featTableBody">
+              <tr><td colspan="4" style="color:var(--text-muted);text-align:center;">Awaiting signal window…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section D: Machine Learning AI Decoder & Model Comparison -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">Stage 4 AI Decoder: Random Forest Inference & Benchmark Comparison</span>
+      <span class="badge badge-ok" id="decBadge">INFERENCE READY</span>
+    </div>
+    <div class="grid-2col">
+      <!-- Left: Active Inference Readout -->
+      <div>
+        <div style="font-size:10px;color:var(--text-muted);">PRIMARY MODEL PREDICTED CLASS</div>
+        <div class="predicted-hero" id="predClassHero">—</div>
+        <div style="font-size:11px;color:var(--text-secondary);margin-bottom:12px;">
+          Confidence Score: <strong style="color:var(--cyan)" id="confScore">—</strong> &nbsp;|&nbsp;
+          Latency: <strong style="color:var(--cyan)" id="infTime">— ms</strong> &nbsp;|&nbsp;
+          Status: <span id="confBadge" class="badge badge-ok">NORMAL</span>
+        </div>
+        <div style="font-size:10px;color:var(--text-muted);margin-bottom:6px;">DECISION TREE ENSEMBLE VOTE DISTRIBUTION:</div>
+        <div id="scoresContainer"></div>
+      </div>
+
+      <!-- Right: Model Comparison & Top Features -->
+      <div>
+        <div style="font-size:10px;color:var(--text-muted);margin-bottom:6px;">INDEPENDENT HELD-OUT MODEL BENCHMARK COMPARISON:</div>
+        <div class="benchmark-card" id="benchCard">
+          <div class="bench-row"><strong style="color:var(--cyan)">Model Architecture</strong><strong>Held-Out Accuracy</strong><strong>Macro F1</strong></div>
+          <div class="bench-row"><span>Random Forest (150 Trees)</span><span id="rfAcc" style="color:var(--teal)">94.0%</span><span id="rfF1">0.94</span></div>
+          <div class="bench-row"><span>Standardized Logistic Regression</span><span id="lrAcc" style="color:var(--cyan)">94.0%</span><span id="lrF1">0.94</span></div>
+        </div>
+
+        <div style="font-size:10px;color:var(--text-muted);margin:12px 0 6px 0;">TOP DISCRIMINATIVE FEATURES (RANDOM FOREST GINI IMPORTANCE):</div>
+        <div class="feat-imp-list" id="topFeatList">
+          <div style="color:var(--text-muted);font-size:11px;">Loading feature rankings…</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section E: Scientific Evaluation & Confusion Matrix -->
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">Stage 5 Scientific Evaluation: Held-Out Synthetic Test Split</span>
+      <span class="badge badge-warn">HELD-OUT SYNTHETIC DATA ONLY</span>
+    </div>
+    <div class="grid-2col">
+      <div>
+        <div style="font-size:10px;color:var(--text-muted);margin-bottom:8px;">CONFUSION MATRIX (50 HELD-OUT TEST TRIALS, 10 PER CLASS)</div>
+        <table class="cm-table" id="cmTable">
+          <tr><td colspan="6" style="color:var(--text-muted);">Loading evaluation results…</td></tr>
+        </table>
+      </div>
+      <div>
+        <div style="font-size:10px;color:var(--text-muted);margin-bottom:8px;">PER-CLASS CLASSIFICATION METRICS</div>
+        <table class="data-table" id="perClassTable">
+          <thead><tr><th>Class</th><th>Precision</th><th>Recall</th><th>F1-Score</th><th>Support</th></tr></thead>
+          <tbody id="perClassBody">
+            <tr><td colspan="5" style="color:var(--text-muted);text-align:center;">Loading per-class metrics…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/static/js/socket.io.min.js"></script>
+<script>
+if (typeof io === 'undefined') {
+  document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.4/socket.io.min.js"><\\/script>');
+}
+</script>
+<script>
+// =====================================================================
+// Global State & Visualizer Setup
+// =====================================================================
+const CHANNELS = ['Fp1','Fp2','F3','F4','C3','C4','O1','O2'];
+const BANDS    = ['delta','theta','alpha','beta','low_gamma'];
+const CLASSES  = ['WATER','HELP','YES','NO','PAIN'];
+
+// Render 1D signal onto a canvas
+function drawSignal(cvsId, data, color) {
+  const cvs = document.getElementById(cvsId);
+  if (!cvs || !data || data.length < 2) return;
+  const W = cvs.offsetWidth || 300, H = cvs.height || 75;
+  if (cvs.width !== W) cvs.width = W;
+  const ctx = cvs.getContext('2d');
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#060911'; ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = '#15243e'; ctx.lineWidth = 1; ctx.setLineDash([3,3]);
+  ctx.beginPath(); ctx.moveTo(0, H/2); ctx.lineTo(W, H/2); ctx.stroke();
+  ctx.setLineDash([]);
+
+  let maxVal = 0;
+  for (let j = 0; j < data.length; j++) maxVal = Math.max(maxVal, Math.abs(data[j]));
+  if (maxVal < 0.2) maxVal = 1.0;
+  const sc = (H * 0.42) / maxVal;
+
+  ctx.strokeStyle = color; ctx.lineWidth = 1.4; ctx.beginPath();
+  for (let j = 0; j < data.length; j++) {
+    const x = j / (data.length - 1) * W;
+    const y = H/2 - data[j] * sc;
+    if (j === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+}
+
+// Render PSD Frequency Curves
+function drawPsd(specComp) {
+  const cvs = document.getElementById('psdCanvas');
+  if (!cvs || !specComp || !specComp.freqs) return;
+  const W = cvs.offsetWidth || 300, H = cvs.height || 140;
+  if (cvs.width !== W) cvs.width = W;
+  const ctx = cvs.getContext('2d');
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#060911'; ctx.fillRect(0, 0, W, H);
+
+  // Draw Passband Region (1-40 Hz)
+  const maxFreq = 60.0;
+  const x1 = (1.0 / maxFreq) * W;
+  const x2 = (40.0 / maxFreq) * W;
+  ctx.fillStyle = 'rgba(0, 245, 160, 0.05)';
+  ctx.fillRect(x1, 0, x2 - x1, H);
+
+  ctx.strokeStyle = '#1e3256'; ctx.strokeRect(x1, 0, x2 - x1, H);
+
+  const freqs = specComp.freqs;
+  const rawPsd = specComp.raw_psd;
+  const filtPsd = specComp.filtered_psd;
+
+  let maxPsd = 0;
+  rawPsd.forEach(p => maxPsd = Math.max(maxPsd, p));
+  if (maxPsd < 1e-6) maxPsd = 1e-4;
+
+  // Draw Raw PSD (cyan dotted)
+  ctx.strokeStyle = 'rgba(0, 229, 255, 0.4)';
+  ctx.lineWidth = 1.2; ctx.setLineDash([2, 2]); ctx.beginPath();
+  freqs.forEach((f, i) => {
+    const x = (f / maxFreq) * W;
+    const y = H - (rawPsd[i] / maxPsd) * (H * 0.85) - 10;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Draw Filtered PSD (teal solid)
+  ctx.strokeStyle = '#00f5a0'; ctx.lineWidth = 1.8; ctx.beginPath();
+  freqs.forEach((f, i) => {
+    const x = (f / maxFreq) * W;
+    const y = H - (filtPsd[i] / maxPsd) * (H * 0.85) - 10;
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.stroke();
+
+  // Grid Legend
+  ctx.fillStyle = '#94a3b8'; ctx.font = '9px monospace';
+  ctx.fillText('0 Hz', 4, H - 4);
+  ctx.fillText('1-40 Hz Passband', x1 + 4, 14);
+  ctx.fillText('60 Hz', W - 32, H - 4);
+}
+
+// Render 8x5 Heatmap
+function drawHeatmap(heatmapData) {
+  const cvs = document.getElementById('heatmapCanvas');
+  if (!cvs || !heatmapData || !heatmapData.length) return;
+  const W = cvs.offsetWidth || 300, H = 190;
+  if (cvs.width !== W) cvs.width = W;
+  cvs.height = H;
+  const ctx = cvs.getContext('2d');
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#060911'; ctx.fillRect(0, 0, W, H);
+
+  const rows = heatmapData.length, cols = heatmapData[0].length;
+  let maxVal = 0;
+  heatmapData.forEach(r => r.forEach(v => { if (v > maxVal) maxVal = v; }));
+  if (maxVal < 1e-9) maxVal = 1.0;
+
+  const padL = 34, padT = 16, padR = 8, padB = 22;
+  const cellW = (W - padL - padR) / cols;
+  const cellH = (H - padT - padB) / rows;
+
+  heatmapData.forEach((row, r) => {
+    row.forEach((val, c) => {
+      const norm = Math.sqrt(val / maxVal);
+      const g = Math.round(norm * 245);
+      const b = Math.round(norm * 160);
+      ctx.fillStyle = `rgb(0, ${g}, ${b})`;
+      ctx.fillRect(padL + c * cellW, padT + r * cellH, cellW - 1, cellH - 1);
+    });
+  });
+
+  // Channel labels
+  ctx.fillStyle = '#94a3b8'; ctx.font = '9px monospace'; ctx.textAlign = 'right';
+  CHANNELS.forEach((ch, r) => ctx.fillText(ch, padL - 4, padT + r * cellH + cellH * 0.7));
+
+  // Band labels
+  ctx.textAlign = 'center';
+  const bandShort = ['δ (1-4)', 'θ (4-8)', 'α (8-13)', 'β (13-30)', 'γ (30-40)'];
+  bandShort.forEach((b, c) => ctx.fillText(b, padL + c * cellW + cellW / 2, H - 6));
+}
+
+// =====================================================================
+// Signal Processing & Decoder Render Handlers
+// =====================================================================
+function renderSignals(data) {
+  if (!data) return;
+  const C3_IDX = 4;
+  if (data.raw && data.raw[C3_IDX]) drawSignal('rawC3Canvas', data.raw[C3_IDX], '#00e5ff');
+  if (data.filtered && data.filtered[C3_IDX]) drawSignal('filtC3Canvas', data.filtered[C3_IDX], '#00f5a0');
+  if (data.spectral_comparison) drawPsd(data.spectral_comparison);
+}
+
+function renderFeatures(data) {
+  if (!data) return;
+  if (data.heatmap) drawHeatmap(data.heatmap);
+  if (data.proc_time_ms) document.getElementById('featProcTime').textContent = `Latency: ${data.proc_time_ms} ms`;
+
+  const tbody = document.getElementById('featTableBody');
+  if (data.band_powers) {
+    tbody.innerHTML = '';
+    let idx = 0;
+    CHANNELS.forEach(ch => {
+      BANDS.forEach(b => {
+        const val = (data.band_powers[ch] || {})[b] || 0;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${idx}</td><td style="color:var(--text-primary)">${ch}_${b}_power</td><td>Spectral PSD</td><td style="color:var(--teal)">${Number(val).toFixed(5)}</td>`;
+        tbody.appendChild(tr);
+        idx++;
+      });
+      ['mean','variance','std'].forEach(st => {
+        const val = (data.statistics && data.statistics[ch]) ? data.statistics[ch][st] : 0;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${idx}</td><td style="color:var(--text-secondary)">${ch}_${st}</td><td>Statistical</td><td style="color:var(--cyan)">${Number(val).toFixed(5)}</td>`;
+        tbody.appendChild(tr);
+        idx++;
+      });
+    });
+  }
+}
+
+function renderDecoder(data) {
+  if (!data || !data.predicted_class) return;
+  document.getElementById('predClassHero').textContent = data.predicted_class;
+  document.getElementById('confScore').textContent = data.confidence ? `${(data.confidence * 100).toFixed(1)}%` : '—';
+  document.getElementById('infTime').textContent = `${data.inference_time_ms || 0} ms`;
+
+  const badge = document.getElementById('confBadge');
+  if (data.is_uncertain) {
+    badge.className = 'badge badge-warn';
+    badge.textContent = 'UNCERTAIN';
+  } else {
+    badge.className = 'badge badge-ok';
+    badge.textContent = 'CONFIDENT';
+  }
+
+  // Scores bars
+  const container = document.getElementById('scoresContainer');
+  container.innerHTML = '';
+  const scores = data.scores || {};
+  CLASSES.forEach(cls => {
+    const sc = scores[cls] || 0;
+    const isTop = (cls === data.predicted_class);
+    container.innerHTML += `
+      <div class="score-bar-wrap">
+        <div class="score-bar-lbl"><span>${cls}</span><span>${(sc * 100).toFixed(1)}%</span></div>
+        <div class="score-bg"><div class="score-fill${isTop ? ' top' : ''}" style="width:${(sc * 100).toFixed(1)}%"></div></div>
+      </div>`;
+  });
+}
+
+function renderTrace(trace) {
+  if (!trace || !trace.stages) return;
+  document.getElementById('traceTotalTime').textContent = `Total Latency: ${trace.total_latency_ms} ms`;
+  trace.stages.forEach((st, i) => {
+    const timeEl = document.getElementById(`s${i+1}_t`);
+    const statEl = document.getElementById(`s${i+1}_s`);
+    if (timeEl) timeEl.textContent = `${st.time_ms} ms`;
+    if (statEl) {
+      statEl.className = 'step-status ' + (st.status === 'done' ? 'done' : 'pending');
+      statEl.textContent = st.status.toUpperCase();
+    }
+  });
+}
+
+function renderEvaluation(ev) {
+  if (!ev) return;
+  if (ev.accuracy != null) document.getElementById('rfAcc').textContent = `${(ev.accuracy * 100).toFixed(1)}%`;
+  if (ev.f1_macro != null) document.getElementById('rfF1').textContent = Number(ev.f1_macro).toFixed(2);
+
+  // Model comparison benchmarks
+  if (ev.model_comparison && ev.model_comparison.benchmark) {
+    const b = ev.model_comparison.benchmark;
+    document.getElementById('lrAcc').textContent = `${(b.accuracy * 100).toFixed(1)}%`;
+    document.getElementById('lrF1').textContent = Number(b.f1_macro).toFixed(2);
+  }
+
+  // Top features ranking
+  if (ev.top_features) {
+    const list = document.getElementById('topFeatList');
+    list.innerHTML = '';
+    const maxImp = ev.top_features[0] ? ev.top_features[0].importance : 0.1;
+    ev.top_features.slice(0, 5).forEach(f => {
+      const pct = (f.importance / maxImp) * 100;
+      list.innerHTML += `
+        <div class="feat-imp-item">
+          <span>#${f.rank} ${f.name}</span>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <div class="feat-imp-bar-bg"><div class="feat-imp-bar-fill" style="width:${pct}%"></div></div>
+            <span style="font-family:monospace;color:var(--cyan);font-size:10px;">${f.importance.toFixed(3)}</span>
+          </div>
+        </div>`;
+    });
+  }
+
+  // Confusion matrix
+  if (ev.confusion_matrix && ev.class_names) {
+    const names = ev.class_names;
+    let html = '<tr><th>True \\ Pred</th>';
+    names.forEach(n => html += `<th>${n}</th>`);
+    html += '</tr>';
+    ev.confusion_matrix.forEach((row, r) => {
+      html += `<tr><th>${names[r]}</th>`;
+      row.forEach((v, c) => {
+        html += `<td class="${r === c ? 'diag' : ''}">${v}</td>`;
+      });
+      html += '</tr>';
+    });
+    document.getElementById('cmTable').innerHTML = html;
+  }
+
+  // Per-class metrics
+  if (ev.per_class) {
+    const tbody = document.getElementById('perClassBody');
+    tbody.innerHTML = '';
+    Object.keys(ev.per_class).forEach(cls => {
+      const m = ev.per_class[cls];
+      tbody.innerHTML += `
+        <tr>
+          <td style="font-weight:700;color:var(--teal)">${cls}</td>
+          <td>${(m.precision * 100).toFixed(1)}%</td>
+          <td>${(m.recall * 100).toFixed(1)}%</td>
+          <td>${m.f1.toFixed(3)}</td>
+          <td>${m.support}</td>
+        </tr>`;
+    });
+  }
+}
+
+// =====================================================================
+// Dual-Transport Real-Time Engine
+// =====================================================================
+let lastSocketTs = 0;
+if (typeof io !== 'undefined') {
+  try {
+    const socket = io({ transports: ['websocket', 'polling'] });
+    socket.on('connect', () => {
+      document.getElementById('connDot').className = 'status-dot connected';
+      document.getElementById('connLabel').textContent = 'Connected (Socket.IO)';
+      socket.emit('request_state');
+    });
+    socket.on('disconnect', () => {
+      document.getElementById('connDot').className = 'status-dot disconnected';
+      document.getElementById('connLabel').textContent = 'Polling fallback';
+    });
+    socket.on('signal_update', d => { lastSocketTs = Date.now(); renderSignals(d); });
+    socket.on('feature_update', d => { lastSocketTs = Date.now(); renderFeatures(d); });
+    socket.on('decoder_update', d => { lastSocketTs = Date.now(); renderDecoder(d); });
+    socket.on('pipeline_trace', d => { lastSocketTs = Date.now(); renderTrace(d); });
+    socket.on('evaluation_update', d => renderEvaluation(d));
+  } catch(e) {
+    console.warn('Socket.IO init fallback', e);
+  }
+}
+
+async function pollProcessing() {
+  if (Date.now() - lastSocketTs > 1000) {
+    try {
+      const r = await fetch('/api/processing/latest');
+      if (r.ok) {
+        const d = await r.json();
+        if (d.ok) {
+          if (d.raw_window) renderSignals({ raw: d.raw_window, filtered: d.filtered_window, spectral_comparison: d.spectral_comparison });
+          if (d.features) renderFeatures(d.features);
+          if (d.decoder_result) renderDecoder(d.decoder_result);
+          if (d.pipeline_trace) renderTrace(d.pipeline_trace);
+        }
+      }
+    } catch(err) {}
+  }
+  setTimeout(pollProcessing, 500);
+}
+pollProcessing();
+
+async function triggerPipeline() {
+  await fetch('/api/processing/run', { method: 'POST' });
+}
+
+// Initial fetch of evaluation metrics
+fetch('/api/evaluation').then(r => r.json()).then(d => {
+  if (d.ok && d.evaluation) renderEvaluation(d.evaluation);
+});
+</script>
+</body>
+</html>

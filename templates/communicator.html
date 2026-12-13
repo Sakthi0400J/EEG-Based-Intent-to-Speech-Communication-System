@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>NeuroVoice | Communication Console</title>
+<style>
+  :root {
+    --bg-base: #090d16;
+    --bg-surface: #0f172a;
+    --bg-card: #131d31;
+    --bg-elevated: #1a2744;
+    --border: #1e3256;
+    --border-light: #2d4a77;
+    --cyan: #00e5ff;
+    --teal: #00f5a0;
+    --amber: #f59e0b;
+    --red: #ef4444;
+    --text-primary: #f1f5f9;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg-base);
+    color: var(--text-primary);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Courier New", monospace;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  nav {
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 24px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .nav-brand { color: var(--cyan); font-weight: 700; letter-spacing: 2px; font-size: 15px; }
+  .nav-links { display: flex; gap: 8px; }
+  .nav-links a {
+    color: var(--text-secondary);
+    text-decoration: none;
+    padding: 5px 14px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    transition: all .15s ease;
+    font-size: 12px;
+  }
+  .nav-links a:hover { color: var(--cyan); border-color: var(--border-light); background: rgba(0,229,255,0.04); }
+  .nav-links a.active { color: var(--cyan); border-color: var(--cyan); background: rgba(0,229,255,0.08); font-weight: 600; }
+  .nav-status { margin-left: auto; display: flex; align-items: center; gap: 10px; font-size: 11px; }
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-muted); }
+  .status-dot.connected { background: var(--teal); box-shadow: 0 0 8px var(--teal); }
+  .status-dot.disconnected { background: var(--red); }
+
+  .container { max-width: 1080px; margin: 0 auto; padding: 24px 20px; }
+  .header-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px; }
+  .page-title { font-size: 22px; font-weight: 700; color: var(--cyan); letter-spacing: 2px; }
+  .page-sub { color: var(--text-muted); font-size: 11px; }
+
+  .notice-banner {
+    background: rgba(245, 158, 11, 0.08);
+    border: 1px solid var(--amber);
+    border-radius: 6px;
+    padding: 10px 16px;
+    color: var(--amber);
+    font-size: 11px;
+    margin-bottom: 20px;
+  }
+
+  /* Accessible Cards */
+  .hero-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+    margin-bottom: 16px;
+    position: relative;
+  }
+  .hero-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .card-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .pred-id-badge {
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    color: var(--cyan);
+    background: rgba(0,229,255,0.08);
+    padding: 2px 8px;
+    border-radius: 4px;
+    border: 1px solid rgba(0,229,255,0.2);
+  }
+
+  /* Decoded Intent Hero */
+  .intent-hero {
+    font-size: 48px;
+    font-weight: 800;
+    letter-spacing: 6px;
+    color: var(--teal);
+    font-family: 'Courier New', monospace;
+    margin: 8px 0;
+    min-height: 60px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .intent-hero.uncertain { color: var(--amber); font-size: 32px; letter-spacing: 2px; }
+
+  /* Sentence Bubble */
+  .sentence-display {
+    background: #060911;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px 20px;
+    font-size: 26px;
+    font-weight: 500;
+    color: var(--text-primary);
+    font-family: Georgia, serif;
+    min-height: 65px;
+    margin: 12px 0 16px 0;
+    display: flex;
+    align-items: center;
+  }
+  .sentence-display.empty { color: var(--text-muted); font-style: italic; font-size: 18px; }
+
+  /* Control Actions */
+  .actions-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  button.action-btn {
+    border-radius: 6px;
+    padding: 12px 14px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .15s ease;
+    border: 1px solid transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  button.action-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn-confirm { background: rgba(0,245,160,0.12); color: var(--teal); border-color: var(--teal); }
+  .btn-confirm:hover:not(:disabled) { background: rgba(0,245,160,0.22); }
+  .btn-reject { background: rgba(239,68,68,0.12); color: var(--red); border-color: var(--red); }
+  .btn-reject:hover:not(:disabled) { background: rgba(239,68,68,0.22); }
+  .btn-replay { background: rgba(0,229,255,0.1); color: var(--cyan); border-color: var(--cyan); }
+  .btn-replay:hover:not(:disabled) { background: rgba(0,229,255,0.2); }
+  .btn-stop { background: rgba(245,158,11,0.12); color: var(--amber); border-color: var(--amber); }
+  .btn-stop:hover:not(:disabled) { background: rgba(245,158,11,0.22); }
+
+  .key-hint { font-size: 9px; opacity: 0.7; font-family: monospace; }
+
+  /* Status Bar */
+  .status-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px 20px;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .status-tag {
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-weight: 700;
+    font-size: 11px;
+    letter-spacing: 1px;
+    display: inline-block;
+  }
+  .status-tag.awaiting { background: rgba(245,158,11,0.15); color: var(--amber); border: 1px solid var(--amber); }
+  .status-tag.confirmed { background: rgba(0,245,160,0.15); color: var(--teal); border: 1px solid var(--teal); }
+  .status-tag.rejected { background: rgba(239,68,68,0.15); color: var(--red); border: 1px solid var(--red); }
+  .status-tag.speaking { background: rgba(0,229,255,0.15); color: var(--cyan); border: 1px solid var(--cyan); animation: pulse 1s infinite; }
+  .status-tag.idle { background: rgba(100,116,139,0.15); color: var(--text-muted); border: 1px solid var(--text-muted); }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.5;} }
+
+  /* Audio Settings */
+  .voice-settings {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+  select.voice-select {
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4px 10px;
+    font-size: 11px;
+    outline: none;
+    max-width: 260px;
+  }
+
+  /* History Log */
+  .history-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+  }
+  .history-list { list-style: none; max-height: 160px; overflow-y: auto; }
+  .history-list li {
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(30,50,86,0.3);
+    font-size: 11px;
+    display: grid;
+    grid-template-columns: 80px 140px 1fr 100px;
+    gap: 10px;
+    align-items: center;
+  }
+  .history-list li:last-child { border-bottom: none; }
+  .hist-time { color: var(--text-muted); font-family: monospace; }
+  .hist-id { color: var(--cyan); font-family: monospace; font-size: 10px; }
+  .hist-msg { color: var(--text-primary); }
+  .hist-status { text-align: right; font-weight: 700; font-size: 10px; }
+
+  @media (max-width: 768px) {
+    .actions-grid { grid-template-columns: 1fr 1fr; }
+    .status-card { flex-direction: column; gap: 10px; align-items: flex-start; }
+    .voice-settings { flex-direction: column; align-items: flex-start; }
+    .history-list li { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">⚡ NEUROVOICE</div>
+  <div class="nav-links">
+    <a href="/eeg">EEG Monitor</a>
+    <a href="/processing">Signal Processing</a>
+    <a href="/communicator" class="active">Communicator</a>
+  </div>
+  <div class="nav-status">
+    <div class="status-dot" id="connDot"></div>
+    <span id="connLabel" style="color:var(--text-muted)">Connecting…</span>
+  </div>
+</nav>
+
+<div class="container">
+  <div class="header-row">
+    <div>
+      <div class="page-title">COMMUNICATION CONSOLE</div>
+      <div class="page-sub">Human-in-the-Loop Confirmation Gate & Speech Synthesis</div>
+    </div>
+  </div>
+
+  <div class="notice-banner">
+    <strong>HUMAN CONFIRMATION GATE:</strong> Communication sentences are constructed deterministically from the predicted intent. To guarantee safety and prevent erroneous speech, sentences must be explicitly approved by user or caregiver gesture before speech synthesis.
+  </div>
+
+  <!-- Primary Intent & Sentence Card -->
+  <div class="hero-card">
+    <div class="hero-header">
+      <span class="card-label">Decoded Communication Intent</span>
+      <span class="pred-id-badge" id="predIdBadge">Prediction ID: —</span>
+    </div>
+
+    <div class="intent-hero" id="intentHero">
+      <span id="intentText">—</span>
+      <span class="status-tag idle" id="certaintyTag" style="font-size:10px;">AWAITING SIGNAL</span>
+    </div>
+
+    <div class="card-label" style="margin-top:16px;">Formulated Communication Sentence:</div>
+    <div class="sentence-display empty" id="sentenceBox">Awaiting neural prediction…</div>
+
+    <!-- Actions -->
+    <div class="actions-grid">
+      <button class="action-btn btn-confirm" id="btnConfirm" disabled onclick="confirmSentence()">
+        <span>✓ Confirm & Speak</span>
+        <span class="key-hint">[Press 'C']</span>
+      </button>
+      <button class="action-btn btn-reject" id="btnReject" disabled onclick="rejectSentence()">
+        <span>✗ Reject / Clear</span>
+        <span class="key-hint">[Press 'X']</span>
+      </button>
+      <button class="action-btn btn-replay" id="btnReplay" disabled onclick="replaySpeech()">
+        <span>↻ Replay Sentence</span>
+        <span class="key-hint">[Press 'R']</span>
+      </button>
+      <button class="action-btn btn-stop" id="btnStop" disabled onclick="stopSpeech()">
+        <span>■ Emergency Stop</span>
+        <span class="key-hint">[Press 'S']</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Audio Settings & Status -->
+  <div class="status-card">
+    <div>
+      <div style="font-size:10px;color:var(--text-muted);text-transform:uppercase;margin-bottom:2px;">Confirmation Gate Status:</div>
+      <span class="status-tag idle" id="gateStatusTag">IDLE</span>
+    </div>
+
+    <div class="voice-settings">
+      <label for="voiceSelect">Speech Voice:</label>
+      <select class="voice-select" id="voiceSelect" onchange="onVoiceChanged(this.value)"></select>
+
+      <label for="rateSlider">Rate:</label>
+      <input type="range" id="rateSlider" min="0.75" max="1.25" step="0.05" value="0.95" style="width:70px;" oninput="document.getElementById('rateVal').textContent=this.value+'x'"/>
+      <span id="rateVal" style="font-family:monospace">0.95x</span>
+    </div>
+  </div>
+
+  <!-- History Log -->
+  <div class="history-box">
+    <div class="hero-header" style="margin-bottom:8px;padding-bottom:4px;">
+      <span class="card-label">Communication & Confirmation Audit Log</span>
+      <span style="font-size:10px;color:var(--text-muted)">Latest 25 Decisions</span>
+    </div>
+    <ul class="history-list" id="historyList">
+      <li><span class="hist-time">—</span><span class="hist-id">—</span><span class="hist-msg" style="color:var(--text-muted);font-style:italic">No confirmed communication events recorded yet.</span><span class="hist-status">—</span></li>
+    </ul>
+  </div>
+</div>
+
+<script src="/static/js/socket.io.min.js"></script>
+<script>
+if (typeof io === 'undefined') {
+  document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/socket.io/4.7.4/socket.io.min.js"><\\/script>');
+}
+</script>
+<script>
+// =====================================================================
+// Browser Speech Synthesis Engine (Native Web Speech API)
+// =====================================================================
+const synth = window.speechSynthesis;
+let availableVoices = [];
+let selectedVoice   = null;
+let activePredictionId = null;
+let activeSentence     = null;
+let lastConfirmedSentence = null;
+let isAllowedToSpeak   = true;
+
+function populateVoiceList() {
+  if (!synth) return;
+  availableVoices = synth.getVoices();
+  const select = document.getElementById('voiceSelect');
+  select.innerHTML = '';
+
+  availableVoices.forEach((v, i) => {
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = `${v.name} (${v.lang})`;
+    if (v.lang.startsWith('en') && (v.name.includes('Natural') || v.default)) {
+      opt.selected = true;
+      selectedVoice = v;
+    }
+    select.appendChild(opt);
+  });
+  if (!selectedVoice && availableVoices.length > 0) selectedVoice = availableVoices[0];
+}
+
+if (synth) {
+  populateVoiceList();
+  if (synth.onvoiceschanged !== undefined) synth.onvoiceschanged = populateVoiceList;
+}
+
+function onVoiceChanged(idx) {
+  selectedVoice = availableVoices[idx] || null;
+}
+
+function speakUtterance(text) {
+  if (!synth) return;
+  synth.cancel();
+  const utt = new SpeechSynthesisUtterance(text);
+  if (selectedVoice) utt.voice = selectedVoice;
+  const rate = parseFloat(document.getElementById('rateSlider').value) || 0.95;
+  utt.rate   = rate;
+  utt.pitch  = 1.0;
+  utt.volume = 1.0;
+
+  utt.onstart = () => setGateStatus('speaking', 'SPEAKING SENTENCE…');
+  utt.onend   = () => setGateStatus('confirmed', 'SPEECH COMPLETE');
+  utt.onerror = () => setGateStatus('idle', 'SPEECH ERROR');
+
+  setTimeout(() => {
+    try { synth.speak(utt); } catch(e) { console.error('Speech synthesis error', e); }
+  }, 60);
+}
+
+function setGateStatus(state, label) {
+  const tag = document.getElementById('gateStatusTag');
+  tag.className = 'status-tag ' + state;
+  tag.textContent = label;
+  document.getElementById('btnStop').disabled = (state !== 'speaking');
+}
+
+// =====================================================================
+// UI State Handlers & Prediction Ingestion
+// =====================================================================
+function handleSentenceUpdate(data) {
+  if (!data) return;
+  activePredictionId = data.prediction_id || null;
+  activeSentence     = data.sentence || null;
+  isAllowedToSpeak   = (data.allowed_to_speak !== false);
+
+  if (activePredictionId) document.getElementById('predIdBadge').textContent = `ID: ${activePredictionId}`;
+
+  const hero = document.getElementById('intentHero');
+  const txt  = document.getElementById('intentText');
+  const tag  = document.getElementById('certaintyTag');
+  const box  = document.getElementById('sentenceBox');
+
+  if (data.predicted_class) {
+    txt.textContent = data.predicted_class;
+    if (data.is_uncertain) {
+      hero.className = 'intent-hero uncertain';
+      tag.className = 'status-tag awaiting';
+      tag.textContent = 'UNCERTAIN (< 40% VOTE)';
+    } else {
+      hero.className = 'intent-hero';
+      tag.className = 'status-tag confirmed';
+      tag.textContent = 'CONFIDENT PREDICTION';
+    }
+  }
+
+  if (data.sentence) {
+    box.className = 'sentence-display';
+    box.textContent = `"${data.sentence}"`;
+  } else {
+    box.className = 'sentence-display empty';
+    box.textContent = 'Awaiting neural prediction…';
+  }
+
+  // Manage buttons
+  const isPending = (data.confirmation_status === 'awaiting_confirmation');
+  document.getElementById('btnConfirm').disabled = !isPending || !activeSentence || !isAllowedToSpeak;
+  document.getElementById('btnReject').disabled  = !isPending && !activeSentence;
+  document.getElementById('btnReplay').disabled  = !lastConfirmedSentence;
+
+  if (isPending) {
+    setGateStatus('awaiting', 'AWAITING USER CONFIRMATION');
+  } else if (data.confirmation_status === 'confirmed') {
+    setGateStatus('confirmed', 'MESSAGE CONFIRMED');
+  } else if (data.confirmation_status === 'rejected') {
+    setGateStatus('rejected', 'PREDICTION REJECTED');
+  }
+}
+
+function appendHistory(predId, sentence, status) {
+  const list = document.getElementById('historyList');
+  if (list.children.length === 1 && list.children[0].querySelector('.hist-msg').style.fontStyle === 'italic') {
+    list.innerHTML = '';
+  }
+  const li = document.createElement('li');
+  const ts = new Date().toLocaleTimeString();
+  const clsColor = status === 'CONFIRMED' ? 'var(--teal)' : 'var(--red)';
+  li.innerHTML = `
+    <span class="hist-time">${ts}</span>
+    <span class="hist-id">${predId ? predId.slice(-10) : '—'}</span>
+    <span class="hist-msg">"${sentence || '—'}"</span>
+    <span class="hist-status" style="color:${clsColor}">${status}</span>`;
+  list.insertBefore(li, list.firstChild);
+}
+
+// =====================================================================
+// User Actions: Confirm, Reject, Replay, Stop
+// =====================================================================
+async function confirmSentence() {
+  if (!activeSentence || !activePredictionId) return;
+  const res = await fetch('/api/communicator/confirm', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prediction_id: activePredictionId, sentence: activeSentence })
+  });
+  const data = await res.json();
+  if (data.ok) {
+    lastConfirmedSentence = data.sentence;
+    document.getElementById('btnConfirm').disabled = true;
+    document.getElementById('btnReject').disabled = true;
+    document.getElementById('btnReplay').disabled = false;
+    appendHistory(data.prediction_id, data.sentence, 'CONFIRMED');
+    speakUtterance(data.sentence);
+  } else {
+    alert(data.message || 'Confirmation error');
+  }
+}
+
+async function rejectSentence() {
+  const res = await fetch('/api/communicator/reject', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prediction_id: activePredictionId })
+  });
+  const data = await res.json();
+  if (data.ok) {
+    appendHistory(activePredictionId, activeSentence, 'REJECTED');
+    activeSentence = null;
+    document.getElementById('sentenceBox').className = 'sentence-display empty';
+    document.getElementById('sentenceBox').textContent = 'Prediction cleared by user.';
+    document.getElementById('btnConfirm').disabled = true;
+    document.getElementById('btnReject').disabled  = true;
+    setGateStatus('rejected', 'DECISION REJECTED');
+  }
+}
+
+function replaySpeech() {
+  if (lastConfirmedSentence) speakUtterance(lastConfirmedSentence);
+}
+
+function stopSpeech() {
+  if (synth) synth.cancel();
+  setGateStatus('idle', 'SPEECH HALTED');
+  document.getElementById('btnStop').disabled = true;
+}
+
+// Accessible Keyboard Controls
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.key === 'c' || e.key === 'C') {
+    if (!document.getElementById('btnConfirm').disabled) confirmSentence();
+  } else if (e.key === 'x' || e.key === 'X') {
+    if (!document.getElementById('btnReject').disabled) rejectSentence();
+  } else if (e.key === 'r' || e.key === 'R') {
+    if (!document.getElementById('btnReplay').disabled) replaySpeech();
+  } else if (e.key === 's' || e.key === 'S' || e.key === ' ') {
+    stopSpeech();
+  }
+});
+
+// =====================================================================
+// Dual Transport Engine
+// =====================================================================
+let lastCommTs = 0;
+if (typeof io !== 'undefined') {
+  try {
+    const socket = io({ transports: ['websocket', 'polling'] });
+    socket.on('connect', () => {
+      document.getElementById('connDot').className = 'status-dot connected';
+      document.getElementById('connLabel').textContent = 'Connected (Socket.IO)';
+      socket.emit('request_state');
+    });
+    socket.on('disconnect', () => {
+      document.getElementById('connDot').className = 'status-dot disconnected';
+      document.getElementById('connLabel').textContent = 'Polling fallback';
+    });
+    socket.on('sentence_update', d => { lastCommTs = Date.now(); handleSentenceUpdate(d); });
+    socket.on('simulation_status', d => {
+      if (d.status === 'reset') {
+        activePredictionId = null;
+        activeSentence = null;
+        document.getElementById('intentText').textContent = '—';
+        document.getElementById('certaintyTag').className = 'status-tag idle';
+        document.getElementById('certaintyTag').textContent = 'RESET';
+        document.getElementById('sentenceBox').className = 'sentence-display empty';
+        document.getElementById('sentenceBox').textContent = 'Awaiting neural prediction…';
+        document.getElementById('btnConfirm').disabled = true;
+        document.getElementById('btnReject').disabled = true;
+        setGateStatus('idle', 'SIMULATION RESET');
+      }
+    });
+  } catch(e) {
+    console.warn('Socket.IO init fallback', e);
+  }
+}
+
+async function pollCommunicator() {
+  if (Date.now() - lastCommTs > 1000) {
+    try {
+      const r = await fetch('/api/processing/latest');
+      if (r.ok) {
+        const d = await r.json();
+        if (d.ok && d.sentence_result) {
+          handleSentenceUpdate({
+            prediction_id:       d.active_prediction_id,
+            predicted_class:     d.sentence_result.source_class,
+            sentence:            d.sentence_result.sentence,
+            is_uncertain:        d.sentence_result.is_uncertain,
+            allowed_to_speak:    d.sentence_result.allowed_to_speak,
+            confirmation_status: d.confirmation_status
+          });
+        }
+      }
+    } catch(err) {}
+  }
+  setTimeout(pollCommunicator, 500);
+}
+pollCommunicator();
+</script>
+</body>
+</html>
